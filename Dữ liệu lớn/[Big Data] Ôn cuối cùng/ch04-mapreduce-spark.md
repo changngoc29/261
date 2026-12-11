@@ -55,6 +55,27 @@ Mạng xã hội sinh viên. Danh sách bạn:
 | (Bình, Chi) | {An, Chi, Dũng} và {An, Bình} | **{An}** |
 | (Bình, Dũng) | {An, Chi, Dũng} và {An, Bình} | **{An}** |
 
+<details>
+<summary>🔍 Chưa hiểu? Xem từng bước (ví dụ "bàn dán tên cặp")</summary>
+
+Hình dung có nhiều **cái bàn**, mỗi bàn dán nhãn một **cặp tên**. Mỗi người mang danh sách bạn của mình đặt lên các bàn có tên mình. Bạn chung của X và Y = người **có mặt trong cả 2 danh sách**.
+
+**Map: 10 tờ được gửi đi** (khớp cột Map, OT p.37)
+
+| Người gửi | Gửi lên bàn | Nội dung tờ |
+|---|---|---|
+| An | (An,Bình), (An,Chi), (An,Dũng) | {Bình, Chi, Dũng} |
+| Bình | (An,Bình), (Bình,Chi), (Bình,Dũng) | {An, Chi, Dũng} |
+| Chi | (An,Chi), (Bình,Chi) | {An, Bình} |
+| Dũng | (An,Dũng), (Bình,Dũng) | {An, Bình} |
+
+- **Vì sao sắp tên theo thứ tự?** Không sắp thì An ghi "An–Bình", Bình ghi "Bình–An", thành 2 bàn khác nhau, 2 danh sách không bao giờ gặp.
+- **Shuffle:** hệ thống gom các tờ cùng bàn. Mỗi bàn đúng 2 tờ, vì bạn bè là quan hệ 2 chiều.
+- **Reduce:** giữ tên có ở cả 2 tờ. Tên của chính 2 người trong cặp tự bị loại (tờ của Bình không có chữ "Bình").
+
+**Nhớ 3 dòng:** Map: (X, Y sắp thứ tự) → bạn của X · Shuffle: mỗi key 2 danh sách · Reduce: lấy giao.
+</details>
+
 > [!IMPORTANT]
 > Mỗi key nhận **đúng 2 value** (một từ X, một từ Y), vì quan hệ bạn bè là 2 chiều. Đây là chỗ hay bị hỏi.
 
