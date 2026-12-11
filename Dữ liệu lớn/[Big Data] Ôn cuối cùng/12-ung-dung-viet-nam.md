@@ -81,7 +81,7 @@ Slide liệt kê lĩnh vực ứng dụng: "Education, environment, healthcare, 
 <details>
 <summary>📰 Ghi chú thêm về nguồn</summary>
 
-- TMĐT: thị trường Việt Nam 25 tỷ USD năm 2024, tăng hơn 25%; big data giúp "understand markets, forecast trends, and optimise supply chains" (Vietstock). Bài không nói thuật toán cụ thể.
+- TMĐT: thị trường Việt Nam 25 tỷ USD "last year" (bài đăng 11/2025 nên mình hiểu là năm 2024), tăng hơn 25%; big data giúp "understand markets, forecast trends, and optimise supply chains" (Vietstock). Bài không nói thuật toán cụ thể.
 - Giáo dục: "Thời hạn lưu trữ dữ liệu hồ sơ học tập suốt đời của người học là vĩnh viễn." (NĐ 88/2026, Điều 8.3). Bản tiếng Anh trên trang bị khoá một phần.
 - Nông nghiệp: "Khi có chung hệ thống bằng chứng, quyết định sẽ khách quan và dài hạn hơn." (Nhân Dân). Bài không nêu cách thu thập hay phân tích dữ liệu. INSPIRE Mekong là cuộc thi, chưa triển khai đại trà.
 </details>
