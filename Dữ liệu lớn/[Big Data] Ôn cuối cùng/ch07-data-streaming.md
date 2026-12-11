@@ -16,10 +16,14 @@ flowchart LR
   S["📷 Nguồn<br/>camera, cảm biến, app"] --> C["Collection<br/>thu thập"]
   C --> Q["Message queue<br/><b>Kafka</b><br/>xếp hàng, đệm"]
   Q --> A["Analysis<br/><b>Spark Streaming</b><br/>phân tích"]
-  A --> M["In-memory<br/>data store"]
+  A --> M["In-memory<br/>data store<br/>(kết quả mới, tra nhanh)"]
+  A -.->|"lưu lâu dài"| LT[("Long term store<br/>database / HDFS")]
   M --> D["Data access<br/>dashboard, app"]
 ```
-(OT p.63–64: Collection tier → Message queuing tier (Kafka) → Analysis tier (Spark) → In-memory data store → Data access tier.)
+(OT p.63–64: Collection tier → Message queuing tier (Kafka) → Analysis tier (Spark) → In-memory data store → Data access tier. Hình slide còn có **Long term store** nối với Analysis tier, ghi chú: "We will not be covering this in detail. But you may want to persist analyzed data for future used".)
+
+> [!NOTE]
+> **In-memory store khác database thường ở đâu?** In-memory lưu trong **RAM**: đọc/ghi **rất nhanh** nhưng **mất khi tắt máy** và **đắt, dung lượng nhỏ**. Database thường lưu trên **đĩa**: chậm hơn, nhưng **bền** và chứa được nhiều. Vì vậy hệ thống dùng **cả hai**: in-memory cho kết quả "nóng" cần hiển thị ngay, long term store để giữ lâu dài [diễn giải; slide không so sánh hai loại này].
 
 | Thành phần | Làm gì | Ví dụ đời thường |
 |---|---|---|
