@@ -99,6 +99,31 @@ Giả sử một user gõ **900 truy vấn đúng 1 lần** và **100 truy vấn
 > Bloom filter **không bao giờ có false negative** (phần tử trong S luôn qua: "All keys from S should pass", OT p.75), **chỉ có false positive**:
 > **FP ≈ (1 − e^(−k·m/n))^k**, với m = số phần tử của S, n = số bit (OT p.77).
 
+<details>
+<summary>🔍 Chưa hiểu? Xem ví dụ 10 ô, k = 2</summary>
+
+Hình dung một **tờ giấy 10 ô**, đánh số 0–9, ban đầu trống. Mỗi tên được "đăng ký" bằng cách đóng dấu vào **2 ô** do 2 hàm hash chỉ ra. (Các số ô dưới đây mình tự đặt cho dễ hiểu.)
+
+**Nạp danh sách hợp lệ S:**
+- "an@mail" → hash ra ô 2 và 7 → đóng dấu ô 2, 7
+- "binh@mail" → hash ra ô 4 và 7 → đóng dấu ô 4, 7 (ô 7 đã có dấu thì thôi)
+
+Tờ giấy giờ có dấu ở các ô **2, 4, 7**.
+
+**Kiểm tra tên mới:** hash ra 2 ô, xem cả 2 ô đã có dấu chưa.
+| Tên | 2 ô | Kết quả | Đúng không? |
+|---|---|---|---|
+| "an@mail" | 2, 7 | cả 2 có dấu → "có thể có" | ✅ đúng, an có trong S |
+| "dung@mail" | 1, 7 | ô 1 **trống** → **chắc chắn không có** | ✅ đúng |
+| "chi@mail" | 2, 4 | cả 2 có dấu → "có thể có" | ❌ **sai**: chi không có trong S, nhưng ô 2 là dấu của An, ô 4 là dấu của Bình |
+
+Dòng cuối chính là **false positive**: dấu của người khác vô tình che cho người lạ.
+
+**Vì sao không bao giờ có false negative?** Ai đã nằm trong S thì các ô của họ **đã bị đóng dấu và không bao giờ xoá**, nên kiểm tra lại chắc chắn thấy đủ dấu.
+
+**Vì sao còn nhận nhầm?** Danh sách càng dài, tờ giấy càng nhiều dấu, người lạ càng dễ "trúng" đủ k ô. Công thức FP chỉ đo điều đó: (tỉ lệ ô đã có dấu)^k, trong đó tỉ lệ ô có dấu ≈ 1 − e^(−k·m/n). Ví dụ slide: m = 1 tỉ, n = 8 tỉ, k = 1 → 1 − e^(−1/8) = 0.1175.
+</details>
+
 ![bloom](images/ch07_bloom.png)
 
 Ví dụ slide: 1 tỉ email, 8 tỉ bit, k = 1 → FP = **0.1175**; k = 2 → khoảng **0.049** (OT p.76–78).
