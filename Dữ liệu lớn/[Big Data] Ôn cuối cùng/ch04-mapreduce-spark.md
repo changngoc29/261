@@ -43,7 +43,7 @@ Mạng xã hội sinh viên. Danh sách bạn:
 | Chi | An, Bình |
 | Dũng | An, Bình |
 
-**Nghĩ Reduce trước:** muốn biết **cặp (X, Y) có bạn chung nào**, nên key là **cặp (X, Y) sắp theo thứ tự**, value là **danh sách bạn của X**. Reduce lấy **giao** hai danh sách (OT p.35–37; slide dùng A, B, C, D, ở đây đổi tên cho dễ nhớ).
+**Nghĩ Reduce trước:** muốn biết **cặp (X, Y) có bạn chung nào**, nên key là **cặp (X, Y) sắp theo thứ tự**, value là **danh sách bạn của X** (người đang được xử lý; Map chỉ thấy 1 dòng nên chỉ biết danh sách của X, còn danh sách của Y do chính Y gửi lên cùng bàn khi Map xử lý dòng của Y). Reduce lấy **giao** hai danh sách (OT p.35–37; slide dùng A, B, C, D, ở đây đổi tên cho dễ nhớ).
 
 **Map:** với mỗi người X và mỗi bạn Y của X, phát ra ((X, Y) sắp xếp, danh sách bạn của X).
 
