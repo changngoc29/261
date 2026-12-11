@@ -112,10 +112,36 @@ Hình dung có nhiều **cái bàn**, mỗi bàn dán nhãn một **cặp tên**
 - Sửa: combiner gửi **(tổng, số lượng)**: máy 1 gửi (270, 3), máy 2 gửi (100, 1). Reduce: 370/4 = **92.5** ✅. Slide có phản ví dụ tương tự: (100, 90) → 95 rồi gộp với 80 (MR p.66).
 </details>
 
-**Bài 3 (gợi ý kết bạn).** Dùng kết quả bài bạn chung, Facebook muốn gợi ý "người bạn có thể biết" cho **Chi**. Gợi ý ai?
+**Bài 3 (gợi ý kết bạn).** Dùng cùng danh sách bạn ở trên, Facebook muốn gợi ý "người bạn có thể biết" cho **Chi**. Gợi ý ai? Làm bằng MapReduce thế nào?
 <details><summary>💡 Lời giải</summary>
 
-Chi chưa kết bạn với **Dũng**. Cặp (Chi, Dũng) có bạn chung {An, Bình} (cả An và Bình đều là bạn của cả hai) [tự suy ra từ bảng]. Có 2 bạn chung nên gợi ý **Dũng**. Muốn làm bằng MapReduce: Map phát ra cặp (bạn_i, bạn_j) cho mọi cặp bạn của cùng một người; Reduce đếm số lần, bỏ cặp đã là bạn.
+**Ý tưởng:** hai người chưa là bạn mà có **nhiều bạn chung** thì nên gợi ý cho nhau. Người đứng giữa (bạn chung) là người "giới thiệu".
+
+**Nghĩ Reduce trước:** muốn đếm "cặp (a, b) có bao nhiêu bạn chung", nên key là **cặp (a, b)**, value là **1**, Reduce cộng lại.
+
+**Map:** với mỗi người P, lấy danh sách bạn của P, rồi phát ra **mọi cặp** trong danh sách đó, value = 1. Lý do: hai người cùng là bạn của P thì P là một bạn chung của họ.
+
+| Người P | Danh sách bạn | Các cặp phát ra |
+|---|---|---|
+| An | Bình, Chi, Dũng | (Bình,Chi), (Bình,Dũng), (Chi,Dũng) |
+| Bình | An, Chi, Dũng | (An,Chi), (An,Dũng), (Chi,Dũng) |
+| Chi | An, Bình | (An,Bình) |
+| Dũng | An, Bình | (An,Bình) |
+
+**Reduce:** cộng value theo từng cặp, rồi **bỏ các cặp đã là bạn** (An-Bình, An-Chi, An-Dũng, Bình-Chi, Bình-Dũng).
+
+| Cặp | Số bạn chung | Đã là bạn? |
+|---|---|---|
+| (Bình,Chi) | 1 | có, bỏ |
+| (Bình,Dũng) | 1 | có, bỏ |
+| (An,Chi) | 1 | có, bỏ |
+| (An,Dũng) | 1 | có, bỏ |
+| (An,Bình) | 2 | có, bỏ |
+| **(Chi,Dũng)** | **2** (An và Bình) | **chưa** |
+
+**Kết quả:** chỉ còn cặp (Chi, Dũng), nên gợi ý **Dũng** cho Chi (và Chi cho Dũng).
+
+Cách làm này mình tự thiết kế [tự suy ra]. Slide chỉ ghi "Suggest Friends" cạnh bước Reduce (OT p.37), không giải chi tiết.
 </details>
 
 ---
