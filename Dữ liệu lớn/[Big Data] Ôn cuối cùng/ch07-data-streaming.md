@@ -60,6 +60,26 @@ flowchart LR
 ### 2.4 Lấy mẫu (sampling)
 **a) Lấy cố định một tỉ lệ (vd 1/10):** đừng bốc ngẫu nhiên từng dòng. Hãy **hash theo key** (vd user_id) rồi giữ trọn vẹn 1/10 số user (OT p.69–70). Lý do: bốc từng dòng làm sai các câu hỏi kiểu "user lặp truy vấn bao nhiêu lần" (OT p.68).
 
+<details>
+<summary>🔍 Chưa hiểu? Xem ví dụ số</summary>
+
+**Đề (OT p.67–68):** kho log truy vấn của công cụ tìm kiếm, mỗi dòng là (user, truy vấn, giờ). Chỉ đủ chỗ lưu 1/10. Muốn biết **bao nhiêu % truy vấn của một user là lặp lại**.
+
+Giả sử một user gõ **900 truy vấn đúng 1 lần** và **100 truy vấn đúng 2 lần**. Đáp án thật: 100 / (900 + 100) = **10%** là truy vấn lặp.
+
+**Cách ngây thơ:** mỗi dòng bốc ngẫu nhiên, giữ với xác suất 1/10.
+- Muốn nhìn ra một truy vấn lặp thì phải giữ được **cả 2 lần gõ**: 1/10 × 1/10 = **1/100**.
+- Truy vấn lặp mà chỉ giữ được 1 trong 2 lần (xác suất 18/100) trông giống truy vấn gõ 1 lần.
+- Trong mẫu: 90 truy vấn đơn + 18 truy vấn lặp-nhưng-trông-như-đơn + 1 cặp lặp nhìn thấy được. Tỉ lệ lặp tính được = 1 / 109 ≈ **0.9%**, thay vì 10%. Sai rất nhiều. (Công thức của slide: d / (10x + 19d) với x = 900, d = 100, ra 100/1090 ≈ 0.9%.) [tự tính, các con số 18/100 và 1/100 lấy từ OT p.68]
+
+**Cách đúng:** hash user_id vào 10 ngăn (0–9), **chỉ giữ user rơi vào ngăn 0**, và giữ **toàn bộ** truy vấn của user đó.
+- Cùng một user thì hash ra cùng một ngăn, nên hoặc có **tất cả** truy vấn của họ, hoặc **không có gì**.
+- User được giữ thì ta thấy đủ cả 2 lần gõ, tính ra đúng 10% cho user đó. Vì ngăn 0 chứa ngẫu nhiên khoảng 1/10 số user, kết quả đại diện cho user nói chung.
+- Hash không cần nhớ danh sách user nào đã giữ, chỉ cần chạy lại hàm hash là biết.
+
+**Tổng quát (OT p.70):** chọn **key** phù hợp với câu hỏi (ở đây là user, không phải từng dòng). Muốn lấy a/b của dòng: hash key vào b ngăn, giữ nếu ngăn ≤ a.
+</details>
+
 **b) Reservoir sampling, giữ đúng s phần tử từ dòng vô hạn** (OT p.71):
 1. Giữ nguyên s phần tử đầu tiên.
 2. Phần tử thứ n tới (n > s): **giữ với xác suất s/n**. Nếu giữ thì thay **ngẫu nhiên** một phần tử cũ.
