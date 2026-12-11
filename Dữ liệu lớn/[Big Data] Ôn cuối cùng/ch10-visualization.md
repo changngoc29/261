@@ -1,4 +1,84 @@
-# Ch10 – Big data visualization
+# Ch10 – Trực quan hoá dữ liệu lớn
+
+> [!TIP]
+> **Một câu:** Màn hình chỉ có khoảng **2 triệu pixel** mà dữ liệu có **hàng tỉ dòng**. Trực quan hoá big data là **gom, lọc, truy vấn, khai phá trước rồi mới vẽ**, để người xem hiểu được và ra quyết định.
+>
+> **Thầy dặn:** ứng dụng, **truy vấn (query)**, **data mining**.
+
+## 1. Hiểu bằng ví dụ đời thường
+Vẽ vị trí của **200.000 chuyến xe công nghệ** trong một buổi sáng lên bản đồ: chấm nào cũng vẽ thì thành **một mảng đen**, không thấy gì. Gom thành ô và tô màu theo **mật độ** thì thấy ngay chỗ nào đông.
+
+![aggregation](images/ch10_aggregation.png)
+
+"Squeezing millions and even billions of records into million pixels (1600 X 1200 = 2 million pixels)" (VIZ p.59).
+
+## 2. Thầy muốn bạn nắm
+
+### 2.1 Ba thách thức (VIZ p.60, hình)
+| Thách thức | Câu hỏi trên slide |
+|---|---|
+| **Visual clutter** (rối mắt) | tránh chồng chéo, cắt nhau thế nào? |
+| **Performance** (hiệu năng) | vẽ dữ liệu khổng lồ **thời gian thực** thế nào? |
+| **Limited cognition** (giới hạn nhận thức) | người xem hiểu sao nổi khi thông tin quá nhiều? |
+
+### 2.2 Mô hình tham chiếu: data mining và query nằm ở đâu? (VIZ p.72–74, hình)
+```mermaid
+flowchart LR
+  R["Raw data"] -->|"<b>Data mining</b><br/>lọc, phân cụm, tóm tắt"| A["Abstract data"]
+  A -->|"Encoding & layout<br/>(chọn kiểu biểu đồ)"| V["Visual form"]
+  V -->|Rendering| W["View"]
+  W --> U(("👤 Người dùng"))
+  U -.->|"tương tác:<br/><b>query</b>, lọc, phóng to"| A
+```
+- **Data mining** đứng **trước** khâu vẽ: biến dữ liệu thô thành dữ liệu đã cô đọng (VIZ p.73–74). Slide chốt: "Analysis + Visualisation + Interaction" (VIZ p.74).
+- **Query based visualization**: người dùng gửi **truy vấn** → REST API → **Query engine** → Database, chỉ lấy đúng phần cần vẽ (VIZ p.72).
+
+### 2.3 Sáu kỹ thuật (OT p.99)
+| # | Kỹ thuật | Ý chính (mình diễn giải từ hình slide) | Ví dụ |
+|---|---|---|---|
+| 1 | **Pixel oriented** | mỗi giá trị = **1 pixel màu**, nhét được nhiều dữ liệu nhất (VIZ p.61) | 10.000 dòng × 6 cột thành 6 ô màu |
+| 2 | **Aggregation & LOD** | gom thành cây: **roll up** xem tổng quan, **drill down** xem chi tiết (VIZ p.63) | bản đồ: quốc gia → tỉnh → quận |
+| 3 | **Distortion** | **phóng to chỗ quan trọng**, thu nhỏ phần còn lại (VIZ p.66) | sơ đồ metro, kính lúp fisheye |
+| 4 | **Clutter reduction** | **lấy mẫu** (sampling), **sắp xếp lại** trục để bớt rối (VIZ p.68) | parallel coordinates bớt đường |
+| 5 | **Query based** | chỉ truy vấn và vẽ phần người dùng hỏi (VIZ p.72) | dashboard có bộ lọc ngày, khu vực |
+| 6 | **GPU / GPGPU** | dùng **card đồ hoạ tính song song** để vẽ kịp thời gian thực (OT p.99, chỉ có tên) | bản đồ hàng triệu điểm mượt |
+
+### 2.4 Nguyên tắc vẽ đúng (Tufte, VIZ p.29–40)
+- Biểu đồ phải **kể một câu chuyện**, **không nói dối** (Lie Factor), **càng đơn giản càng tốt**.
+- **"Never use 3D!"** (VIZ p.39). Tránh **chartjunk** (trang trí thừa) (VIZ p.40).
+- Ít số liệu thì **bảng tốt hơn biểu đồ** (VIZ p.34).
+
+## 3. Bài tập có ngữ cảnh
+
+**Bài 1 (chọn kỹ thuật).** Sở GTVT TP.HCM muốn dashboard theo dõi **GPS của hàng nghìn xe buýt, cập nhật mỗi 10 giây**. Lãnh đạo xem toàn thành phố, nhân viên điều độ cần xem chi tiết từng tuyến. Đề xuất kỹ thuật?
+<details><summary>💡 Dàn ý</summary>
+
+- **Aggregation & LOD:** cấp thành phố hiển thị mật độ theo quận (roll up); bấm vào thì drill down tới tuyến, tới từng xe.
+- **Query based:** bộ lọc tuyến/giờ, chỉ truy vấn phần đang xem, không tải hết.
+- **GPU:** vẽ hàng nghìn điểm di chuyển thời gian thực.
+- Dữ liệu vào qua kiến trúc streaming ở Ch7 (Kafka → Spark → in-memory store → dashboard).
+</details>
+
+**Bài 2 (data mining trước khi vẽ).** Bệnh viện có 5 triệu hồ sơ khám, muốn một hình cho ban giám đốc thấy "các nhóm bệnh nhân chính". Vẽ hết 5 triệu điểm được không? Làm sao?
+<details><summary>💡 Dàn ý</summary>
+
+Không, sẽ bị **visual clutter** và người xem không hiểu nổi (**limited cognition**). Làm **data mining trước**: giảm chiều (Ch3), phân cụm k-means (Ch6), rồi chỉ vẽ **tâm cụm + số lượng mỗi cụm**. Đúng mô hình Raw data → Data mining → Abstract data → vẽ (VIZ p.73–74).
+</details>
+
+**Bài 3 (bắt lỗi).** Báo cáo doanh thu dùng **biểu đồ tròn 3D** nhiều màu cho 3 con số. Góp ý?
+<details><summary>💡 Lời giải</summary>
+
+- 3D làm **méo tỉ lệ** ("Never use 3D!", VIZ p.39).
+- Chỉ 3 con số thì **bảng** hoặc biểu đồ cột đơn giản là đủ (VIZ p.34).
+- Bỏ trang trí thừa (**chartjunk**, VIZ p.40).
+</details>
+
+---
+
+<sub>Ký hiệu nguồn (OT = slide ôn tập của thầy, các chữ khác): xem [README](README.md#ký-hiệu-nguồn). [tự tính] = mình tự tính; [diễn giải] = slide không nói thẳng.</sub>
+
+<details>
+<summary>📄 Trích nguyên văn từ slide (để kiểm chứng)</summary>
 
 > Ký hiệu nguồn: **[OT p.N]** = slide tổng hợp của thầy `On tap_Big data_English_2026.pdf`; **[C1]** Ch1_Big Data Intro, **[LSH26]** slide3-lsh-2026, **[DR]** slide11-dimred-BK-v3-0104, **[MR]** Chapter 4_MapReduce, **[Spark]** Chapter 4_Spark, **[RS]** slide5-recsys-full-BK-2026, **[CL]** clustering-BK-2025, **[ST]** Data Streaming_Lecture, **[PR]** PageRank_2021, **[GR]** Graph_2024, **[VIZ]** Big Data Visualization_2024. Nhãn: [TỰ TÍNH] mình tính; [ĐOÁN]/[DIỄN GIẢI] suy ra, slide không nói thẳng.
 
@@ -10,5 +90,8 @@
 - Thách thức: "Squeezing millions and even billions of records into million pixels (1600 X 1200 = 2 million pixels)" [VIZ p.59].
 - Nguyên tắc biểu đồ (Tufte): kể chuyện, trung thực (lie factor ≈ 1), tối giản (data-ink ratio); tránh 3D, chartjunk [VIZ p.29–43].
 
+</details>
+
 ---
-[⬅ Mục lục](README.md)
+
+[⬅ CH09 PPR](ch09-graph-ppr.md) · [📚 Mục lục](README.md)

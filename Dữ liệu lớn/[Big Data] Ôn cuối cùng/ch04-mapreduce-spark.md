@@ -1,4 +1,108 @@
-# Ch4 – MapReduce (Hadoop) & Spark
+# Ch4 – MapReduce & Spark
+
+> [!TIP]
+> **Một câu:** Dữ liệu quá lớn cho 1 máy, nên chia cho nhiều máy cùng làm. **Map** biến từng mẩu dữ liệu thành cặp (key, value); **Reduce** gom các value cùng key lại thành kết quả.
+>
+> **Thầy dặn:** chắc chắn có **1 bài MapReduce**. Mẹo: **nghĩ Reduce trước** (đầu ra cần gì?), rồi mới nghĩ Map phải phát ra key gì.
+
+## 1. Hiểu bằng ví dụ đời thường
+Đếm phiếu bầu cả nước:
+- **Map:** mỗi điểm bầu tự đếm, ghi ra giấy "(ứng viên A, 1), (ứng viên B, 1)…".
+- **Shuffle:** gom hết giấy của **cùng một ứng viên** về cùng một bàn.
+- **Reduce:** mỗi bàn cộng lại, ra tổng phiếu của ứng viên đó.
+
+```mermaid
+flowchart LR
+  subgraph Map
+    D1["Đoạn dữ liệu 1"] --> M1["(key, value)…"]
+    D2["Đoạn dữ liệu 2"] --> M2["(key, value)…"]
+  end
+  M1 --> SH{{"Shuffle & Sort<br/>gom theo key"}}
+  M2 --> SH
+  SH --> R1["Reduce key 1 → kết quả"]
+  SH --> R2["Reduce key 2 → kết quả"]
+```
+Thầy nói gọn: **Map: data → data**, **Reduce: data → kết quả**. Ví dụ đếm xu theo mệnh giá (OT p.31). "All values with the same key are sent to the same reducer", phần còn lại hệ thống tự lo (OT p.32).
+
+## 2. Thầy muốn bạn nắm
+
+### 2.1 Công thức 3 câu hỏi để giải mọi bài MapReduce
+| Bước | Tự hỏi | Ví dụ WordCount |
+|---|---|---|
+| 1. **Reduce trước** | Kết quả cuối là gì, gom theo cái gì? | số lần xuất hiện **mỗi từ**, gom theo từ |
+| 2. Key | Vậy Map phải phát ra **key** gì? | key = từ |
+| 3. Value | Reduce cần **value** gì để tính? | value = 1, Reduce cộng lại |
+
+### 2.2 Bài "bạn chung" (thầy chắc chắn hỏi kiểu này)
+Mạng xã hội sinh viên. Danh sách bạn:
+
+| Người | Bạn bè |
+|---|---|
+| An | Bình, Chi, Dũng |
+| Bình | An, Chi, Dũng |
+| Chi | An, Bình |
+| Dũng | An, Bình |
+
+**Nghĩ Reduce trước:** muốn biết **cặp (X, Y) có bạn chung nào**, nên key là **cặp (X, Y) sắp theo thứ tự**, value là **danh sách bạn của X**. Reduce lấy **giao** hai danh sách (OT p.35–37; slide dùng A, B, C, D, ở đây đổi tên cho dễ nhớ).
+
+**Map:** với mỗi người X và mỗi bạn Y của X, phát ra ((X, Y) sắp xếp, danh sách bạn của X).
+
+| Key (sau shuffle) | Các value nhận được | Reduce = giao |
+|---|---|---|
+| (An, Bình) | {Bình, Chi, Dũng} và {An, Chi, Dũng} | **{Chi, Dũng}** |
+| (An, Chi) | {Bình, Chi, Dũng} và {An, Bình} | **{Bình}** |
+| (An, Dũng) | {Bình, Chi, Dũng} và {An, Bình} | **{Bình}** |
+| (Bình, Chi) | {An, Chi, Dũng} và {An, Bình} | **{An}** |
+| (Bình, Dũng) | {An, Chi, Dũng} và {An, Bình} | **{An}** |
+
+> [!IMPORTANT]
+> Mỗi key nhận **đúng 2 value** (một từ X, một từ Y), vì quan hệ bạn bè là 2 chiều. Đây là chỗ hay bị hỏi.
+
+### 2.3 Combiner: chạy "Reduce mini" ngay tại máy Map để bớt dữ liệu gửi đi
+- Combiner là "Mini-reducers that run in memory after the map phase… to reduce network traffic" (OT p.32).
+- Chỉ dùng được với phép **distributive**: "Min/Max(), Sum(), Count(), TopK()"; còn "Mean(), Median(), Rank()" thì không (MR p.69).
+- **Trung bình** phải gửi (tổng, số lượng) (xem Bài 2; MR p.66).
+
+### 2.4 Spark khác Hadoop MapReduce chỗ nào?
+| | Hadoop MapReduce | Spark |
+|---|---|---|
+| Lưu kết quả trung gian | ghi **ra đĩa** sau mỗi bước | giữ **trong RAM** (RDD) |
+| Hợp với | xử lý lô 1 lượt | thuật toán **lặp nhiều vòng** (PageRank, k-means, ML) |
+| Tốc độ | chậm hơn khi lặp | nhanh hơn nhiều khi lặp |
+
+(MapReduce: "All intermediate data had to be stored back in the file system" (Spark p.8); RDD "track lineage information… to efficiently reconstruct lost partitions" (Spark p.56).)
+
+## 3. Bài tập có ngữ cảnh
+
+**Bài 1 (đếm lượt xem).** Log website mỗi dòng: `user_id, url, thời_gian`. Viết Map/Reduce đếm **số lượt xem mỗi trang**.
+<details><summary>💡 Lời giải</summary>
+
+- Reduce trước: kết quả = (url, tổng lượt xem), nên key = url.
+- **Map:** đọc 1 dòng, phát ra `(url, 1)`.
+- **Reduce:** nhận `(url, [1,1,1,…])`, phát ra `(url, tổng)`.
+- Combiner dùng được (Sum có tính phân phối).
+</details>
+
+**Bài 2 (bẫy combiner).** Tính **nhiệt độ trung bình** mỗi thành phố. Máy 1 có 3 số đo HCM: 80, 90, 100. Máy 2 có 1 số đo HCM: 100. Một bạn dùng combiner tính trung bình tại chỗ rồi Reduce lấy trung bình tiếp. Đúng không?
+<details><summary>💡 Lời giải</summary>
+
+- Cách sai: máy 1 cho 90, máy 2 cho 100, trung bình (90 + 100)/2 = **95**.
+- Đúng: (80 + 90 + 100 + 100)/4 = **92.5**.
+- Sửa: combiner gửi **(tổng, số lượng)**: máy 1 gửi (270, 3), máy 2 gửi (100, 1). Reduce: 370/4 = **92.5** ✅. Slide có phản ví dụ tương tự: (100, 90) → 95 rồi gộp với 80 (MR p.66).
+</details>
+
+**Bài 3 (gợi ý kết bạn).** Dùng kết quả bài bạn chung, Facebook muốn gợi ý "người bạn có thể biết" cho **Chi**. Gợi ý ai?
+<details><summary>💡 Lời giải</summary>
+
+Chi chưa kết bạn với **Dũng**. Cặp (Chi, Dũng) có bạn chung {An, Bình} (cả An và Bình đều là bạn của cả hai) [tự suy ra từ bảng]. Có 2 bạn chung nên gợi ý **Dũng**. Muốn làm bằng MapReduce: Map phát ra cặp (bạn_i, bạn_j) cho mọi cặp bạn của cùng một người; Reduce đếm số lần, bỏ cặp đã là bạn.
+</details>
+
+---
+
+<sub>Ký hiệu nguồn (OT = slide ôn tập của thầy, các chữ khác): xem [README](README.md#ký-hiệu-nguồn). [tự tính] = mình tự tính; [diễn giải] = slide không nói thẳng.</sub>
+
+<details>
+<summary>📄 Trích nguyên văn từ slide (để kiểm chứng)</summary>
 
 > Ký hiệu nguồn: **[OT p.N]** = slide tổng hợp của thầy `On tap_Big data_English_2026.pdf`; **[C1]** Ch1_Big Data Intro, **[LSH26]** slide3-lsh-2026, **[DR]** slide11-dimred-BK-v3-0104, **[MR]** Chapter 4_MapReduce, **[Spark]** Chapter 4_Spark, **[RS]** slide5-recsys-full-BK-2026, **[CL]** clustering-BK-2025, **[ST]** Data Streaming_Lecture, **[PR]** PageRank_2021, **[GR]** Graph_2024, **[VIZ]** Big Data Visualization_2024. Nhãn: [TỰ TÍNH] mình tính; [ĐOÁN]/[DIỄN GIẢI] suy ra, slide không nói thẳng.
 
@@ -16,5 +120,8 @@
 - HDFS: block, replica; "First replica… local node; Second replica… different rack; Third replica… same rack as the second" [MR p.32]; NameNode giữ metadata, DataNode giữ dữ liệu [MR p.34]. Ý tưởng "Bring Computation to Data" [OT p.30].
 - Spark vs MapReduce (Chapter 4_Spark): MapReduce "multiple passes… All intermediate data had to be stored back in the file system" [Spark p.8]; Spark: RDD bất biến, transformations (lazy) vs actions [Spark p.19–29]; WordCount "3 lines of Spark" vs "50+ lines of Java MR" [Spark p.17]; sort 100TB: Hadoop 72 phút/2100 máy vs Spark 23 phút/207 máy [Spark p.18]. [OT] không có phần Spark → xếp ưu tiên thấp hơn.
 
+</details>
+
 ---
-[⬅ Mục lục](README.md)
+
+[⬅ CH03 Giảm chiều](ch03-giam-chieu.md) · [📚 Mục lục](README.md) · [CH05 Recommender ➡](ch05-recommender.md)
