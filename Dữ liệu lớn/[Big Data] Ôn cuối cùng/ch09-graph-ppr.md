@@ -23,6 +23,28 @@ flowchart LR
 **φ(A) = (số cạnh nối A ra ngoài) / min(vol(A), 2m − vol(A))**
 - vol(A) = tổng bậc các node trong A; m = tổng số cạnh.
 - **φ thấp = cụm tốt**: bên trong dày, ít cạnh ra ngoài.
+- φ đọc là "phi" (không phải omega ω); tên gọi là conductance.
+- 2m = tổng bậc của **tất cả** node. Mẫu số lấy phần nhỏ hơn giữa "bên trong A" và "phần còn lại" để so sánh công bằng giữa nhóm nhỏ và nhóm lớn.
+- Tử số nhỏ = ít cạnh thoát ra ngoài = nhóm khép kín.
+
+<details>
+<summary><b>Chưa hiểu? Ví dụ số: hai tam giác nối nhau bằng 1 cạnh</b></summary>
+
+Đồ thị: tam giác {1,2,3} và tam giác {4,5,6}, nối nhau bằng cạnh 3–4. Tổng cạnh m = 7, nên 2m = 14.
+
+| Nhóm A | Cạnh ra ngoài | vol(A) | min(vol(A), 2m − vol(A)) | φ(A) |
+|---|---|---|---|---|
+| {1,2,3} | 1 (cạnh 3–4) | 2+2+3 = 7 | min(7, 7) = 7 | **1/7 ≈ 0,14** (tốt) |
+| {1,2} | 2 (1–3 và 2–3) | 2+2 = 4 | min(4, 10) = 4 | 2/4 = 0,5 (tệ hơn) |
+
+Cắt đúng ranh giới tam giác thì φ nhỏ nhất. Đó là điểm "cực tiểu cục bộ" trong đồ thị sweep ở dưới.
+
+[Ví dụ tự tính, không lấy từ slide.]
+
+**Quan hệ giữa PPR và φ:** PPR chỉ cho biết node nào gần s (điểm cao = gần). Nó không cho biết nên dừng ở đâu. Sweep thêm dần từng node theo thứ tự điểm PPR giảm dần, tính φ ở mỗi bước, rồi lấy chỗ φ nhỏ nhất làm cụm của s.
+
+**PPR so với PageRank thường:** công thức vẫn là r = β·M·r + (1−β)·e_s. Chỉ khác ở vector teleport: PageRank dùng [1/N, …, 1/N], còn PPR dùng e_s (bằng 1 tại s, 0 ở các node khác) nên luôn kéo về nhà s. [Công thức PPR viết theo dạng PageRank ở chương 8, tự viết lại, chưa đối chiếu từng chữ với OT p.89–92.]
+</details>
 
 ![ppr sweep](images/ch09_ppr_sweep.png)
 
