@@ -16,6 +16,37 @@ Mô hình **người lướt ngẫu nhiên** (random surfer): bắt đầu ở t
 - Ma trận M: nếu trang i có dᵢ link ra và trỏ tới j thì **M[j][i] = 1/dᵢ** (mỗi cột cộng lại = 1).
 - Bắt đầu r = [1/N, …, 1/N], lặp **r ← M·r** đến khi gần như không đổi.
 
+<details>
+<summary>🔍 Chưa hiểu cách lập phương trình? Xem ví dụ từng bước</summary>
+
+**Mạng ví dụ (mình tự đặt):** A trỏ tới B và C; B trỏ tới C; C trỏ tới A.
+
+**Quy tắc duy nhất:** điểm của một trang = **tổng các phần được chia tới nó**. Mỗi trang chia đều điểm cho các link ra của mình, nên phần nhận từ trang i là rᵢ/dᵢ (dᵢ = số link ra của i) (OT p.81).
+
+**Bước 1: viết phương trình cho từng trang** (hỏi "ai trỏ tới tôi?"):
+- A: chỉ C trỏ tới A, C có 1 link ra → **r_A = r_C**
+- B: chỉ A trỏ tới B, A có 2 link ra → **r_B = r_A/2**
+- C: A trỏ tới C (A có 2 link ra) và B trỏ tới C (B có 1 link ra) → **r_C = r_A/2 + r_B**
+- Thêm điều kiện tổng điểm bằng 1: **r_A + r_B + r_C = 1**
+
+**Bước 2: giải bằng đại số (mạng nhỏ thì làm được)**
+r_B = r_A/2; r_C = r_A/2 + r_A/2 = r_A. Thế vào tổng: r_A + r_A/2 + r_A = 2.5·r_A = 1, nên **r_A = 0.4, r_B = 0.2, r_C = 0.4**.
+
+**Bước 3: viết gọn thành ma trận.** 3 phương trình trên chính là 3 hàng của **r = M·r**:
+- hàng A: r_A = 0·r_A + 0·r_B + 1·r_C
+- hàng B: r_B = ½·r_A + 0·r_B + 0·r_C
+- hàng C: r_C = ½·r_A + 1·r_B + 0·r_C
+
+**Bước 4: vì sao phải chạy lặp.** Web có hàng tỉ trang, không giải được hệ phương trình bằng tay hay đại số. Nên bắt đầu r = [1/N, ...] rồi lặp r ← M·r đến khi gần như không đổi (power iteration, OT p.84).
+
+**Bước 5: thêm teleport vào phương trình.** Mỗi phương trình thành **r_j = β·(phần chia theo link) + (1−β)/N**. Với β = 0.8, N = 3, (1−β)/N = 0.067:
+- r_A = 0.8·r_C + 0.067
+- r_B = 0.8·(r_A/2) + 0.067
+- r_C = 0.8·(r_A/2 + r_B) + 0.067
+
+Giải ra: r_A ≈ **0.384**, r_B ≈ **0.220**, r_C ≈ **0.396**. [tự tính]
+</details>
+
 ### 2.2 Hai "bệnh" và cách chữa (OT p.85–87)
 ```mermaid
 flowchart LR
