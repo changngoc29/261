@@ -54,7 +54,25 @@ Thầy coi trọng bước ②: **kỹ thuật đó phục vụ mục tiêu gì*
 2. **Kỹ thuật:** kiến trúc **xử lý dòng**: **Kafka** làm hàng đợi để không mất tin lúc nhiều thiết bị gửi cùng lúc; **Spark Streaming** phân tích ngay khi dữ liệu tới (OT p.64).
 3. **Luồng:** cảm biến → Kafka (topic theo khoa) → Spark Streaming so ngưỡng/mô hình bất thường → lưu in-memory → màn hình điều dưỡng báo động.
 4. **Hạn chế:** cảnh báo là việc quan trọng nên chọn **at-least-once** (không được mất tin, trùng thì lọc) (ST p.14); dữ liệu cảm biến có nhiễu (**Veracity**), dễ báo động giả; dữ liệu bệnh nhân phải bảo mật.
+
+**Ví dụ chạy (số tự đặt):** SpO₂ của bệnh nhân giường 5 giảm từ 97% xuống 88% trong 2 phút. Spark Streaming thấy vượt ngưỡng, ghi cảnh báo vào in-memory store, màn hình điều dưỡng hiện báo động giường 5 trong vài giây.
 </details>
+
+### Danh sách bài làm mẫu hoàn chỉnh trong bộ tài liệu (đọc theo thứ tự này nếu gấp)
+| Tình huống | Kỹ thuật | Ở đâu |
+|---|---|---|
+| Thống kê vi phạm giao thông theo tuyến, theo giờ | MapReduce | [Ch4 Bài 4](ch04-mapreduce-spark.md) |
+| Cảnh báo giao dịch bất thường ví điện tử | Kafka, Spark, Bloom filter | [Ch7 Bài 4](ch07-data-streaming.md) |
+| Cảnh báo kẹt xe từ camera TP.HCM | Kafka, Spark, reservoir | [Ch7 Bài 6](ch07-data-streaming.md) |
+| Phát hiện tin đăng trùng 50 triệu sản phẩm | LSH | [Ch2 Bài 5](ch02-finding-similar-items-lsh.md) |
+| Xếp hạng người ảnh hưởng mạng xã hội | PageRank | [Ch8 Bài 4](ch08-pagerank.md) |
+| Gợi ý nhóm bạn cùng lớp cho sinh viên mới | PPR + sweep | [Ch9 Bài 3](ch09-graph-ppr.md) |
+| Phân khúc khách hàng ngân hàng | k-means | [Ch6 Bài 4](ch06-clustering.md) |
+| Cá nhân hoá bài tập, gợi ý sản phẩm | Recommender | [Ch5 Bài 4, Bài 5](ch05-recommender.md) |
+| Nén dữ liệu xét nghiệm bệnh viện | PCA/SVD/CUR | [Ch3 Bài 6](ch03-giam-chieu.md) |
+| Dashboard xe buýt, dịch bệnh | Aggregation, query based | [Ch10 Bài 1, Bài 4](ch10-visualization.md) |
+| Cảnh báo sớm sốt xuất huyết | Streaming + k-means | [Ch1 Bài 1](ch01-gioi-thieu.md) |
+| Smart city, y tế, nông nghiệp ĐBSCL | tổng hợp | [File 12](12-ung-dung-viet-nam.md) |
 
 ## 4. Bẫy hay gặp trong trắc nghiệm
 | Câu hỏi | Đáp án đúng |

@@ -71,21 +71,87 @@ Bảng đầy đủ: [11-bang-bai-toan-ky-thuat.md](11-bang-bai-toan-ky-thuat.md
 
 ## 3. Bài tập có ngữ cảnh
 
-**Bài 1.** Sở Y tế TP.HCM muốn xây hệ thống cảnh báo sớm sốt xuất huyết. Dữ liệu gồm: số ca khám mỗi ngày từ hơn 100 bệnh viện, nhiệt độ và lượng mưa theo giờ, bài đăng mạng xã hội có từ "sốt". Hãy chỉ ra 4V trong tình huống này.
-<details><summary>💡 Gợi ý lời giải</summary>
+> [!TIP]
+> **Làm bài Ch1 theo 3 bước:** (1) tìm trong đề chỗ nào là **V nào** (nhiều? nhanh? đa dạng? không chắc đúng?); (2) nói **bài toán thuộc loại gì**; (3) chọn **kỹ thuật của môn phục vụ mục tiêu** đó. Thầy coi trọng bước 3.
 
-- **Volume:** dữ liệu từ hơn 100 bệnh viện cộng thời tiết theo giờ cộng mạng xã hội, cộng dồn nhiều năm.
-- **Velocity:** số ca và bài đăng đến liên tục, cảnh báo phải ra trong ngày.
-- **Variety:** số liệu bảng (ca bệnh), chuỗi thời gian (thời tiết), văn bản tự do (bài đăng).
-- **Veracity:** mỗi bệnh viện báo cáo một kiểu; bài đăng có thể là tin đồn.
+### Bài 1 (4V và đề xuất giải pháp): cảnh báo sớm sốt xuất huyết
+Sở Y tế TP.HCM muốn xây hệ thống **cảnh báo sớm sốt xuất huyết**. Dữ liệu gồm: số ca khám mỗi ngày từ hơn 100 bệnh viện, nhiệt độ và lượng mưa theo giờ, bài đăng mạng xã hội có từ "sốt". (a) Chỉ ra 4V. (b) Đề xuất giải pháp hoàn chỉnh.
 
-Kĩ thuật gợi ý: streaming (Ch7) để nhận dữ liệu liên tục, clustering (Ch6) để tìm vùng có nhiều ca. *(Phần gợi ý kĩ thuật là diễn giải của tôi.)*
+<details><summary>💡 Lời giải chi tiết</summary>
+
+**(a) 4V** (nhìn từng V và hỏi "đề có chỗ nào nói về cái này?"):
+
+| V | Chỗ nào trong đề | Giải thích |
+|---|---|---|
+| **Volume** (nhiều) | hơn 100 bệnh viện × nhiều năm + thời tiết theo giờ + mạng xã hội | tổng cộng rất lớn, một máy không chứa nổi |
+| **Velocity** (nhanh) | số ca mỗi ngày, thời tiết theo giờ, bài đăng liên tục | dữ liệu đến liên tục, cảnh báo phải ra trong ngày, không chờ cuối tháng |
+| **Variety** (đa dạng) | số ca (bảng), nhiệt độ/mưa (chuỗi thời gian), bài đăng (văn bản tự do) | ba kiểu dữ liệu khác nhau |
+| **Veracity** (đáng tin?) | mỗi bệnh viện báo cáo một kiểu; bài đăng có thể là tin đồn | dữ liệu bẩn, thiếu, có thể sai |
+
+**(b) Phương án hoàn chỉnh:**
+
+**① Bài toán là gì?** Dữ liệu đến **liên tục**, cần phát hiện **sớm** vùng có nguy cơ tăng ca. Thuộc nhóm **xử lý dòng** (Ch7) kết hợp **phân nhóm** (Ch6).
+
+**② Chọn kỹ thuật và vì sao:**
+- **Kafka + Spark Streaming** (Ch7): nhận dữ liệu liên tục từ nhiều nguồn, đệm lại rồi phân tích ngay. Hợp vì đề cần "cảnh báo trong ngày".
+- **Phân cụm k-means** (Ch6): gom các quận/huyện có đặc điểm ca bệnh + thời tiết giống nhau để tìm "vùng nguy cơ cao".
+- **Lọc tin mạng xã hội:** bài đăng nhiều nhưng nhiễu, cần lọc từ khoá và giảm độ ưu tiên tin trùng lặp (có thể dùng LSH, Ch2).
+
+**③ Luồng xử lý:**
+1. Các bệnh viện đẩy số ca mỗi ngày, trạm thời tiết đẩy số liệu mỗi giờ, hệ thống thu bài đăng có từ khoá.
+2. **Kafka** gom và đệm (thiếu một nguồn tạm thời cũng không mất dữ liệu).
+3. **Spark Streaming** tổng hợp theo quận: số ca 7 ngày gần nhất, nhiệt độ/lượng mưa, số bài đăng có từ "sốt".
+4. So với mức bình thường của quận đó. Quận nào vượt ngưỡng thì đánh dấu "nguy cơ cao".
+5. Lưu kết quả vào in-memory store để hiển thị nhanh trên bản đồ cho cán bộ y tế; lưu lịch sử vào kho lâu dài để huấn luyện mô hình.
+6. Cảnh báo gửi cho trạm y tế quận.
+
+**④ Ví dụ nhỏ (số tự đặt):** quận A bình thường 10 ca/tuần. Tuần này 25 ca, mưa nhiều ngày liên tiếp, số bài đăng "sốt" tăng gấp 3 → hệ thống gắn cờ "nguy cơ cao", gửi cảnh báo để phun khử muỗi sớm.
+
+**⑤ Hạn chế:**
+- **Veracity:** mỗi bệnh viện báo một kiểu, cần chuẩn hoá. Bài đăng mạng xã hội có thể là tin đồn, chỉ nên coi là tín hiệu phụ.
+- Cảnh báo giả làm mất niềm tin; cần chọn ngưỡng cẩn thận.
+- Dữ liệu bệnh nhân nhạy cảm, cần ẩn danh khi tổng hợp theo quận.
+
+*Bài toán là ví dụ mình đặt; phần kỹ thuật gợi ý là diễn giải của mình.*
 </details>
 
-**Bài 2.** Trường muốn "mỗi sinh viên được gợi ý bài tập phù hợp với điểm yếu của mình". Đây là bài toán gì?
-<details><summary>💡 Lời giải</summary>
+---
 
-Bài toán **khuyến nghị (Recommender, Ch5)**. Người dùng là sinh viên, item là bài tập, "rating" là điểm hoặc thời gian làm bài. Đây đúng là ví dụ thầy nói (note của Kiên).
+### Bài 2 (nhận ra loại bài toán): cá nhân hoá bài tập
+Trường muốn "mỗi sinh viên được gợi ý bài tập phù hợp với điểm yếu của mình". Đây là bài toán gì? Nêu giải pháp ngắn.
+
+<details><summary>💡 Lời giải chi tiết</summary>
+
+Đây là bài toán **khuyến nghị (Recommender, Ch5)**. Đúng ví dụ thầy nói (ghi chú của Kiên).
+
+**Cách nhận ra:** từ khoá "**gợi ý**", "**cá nhân hoá**". Mỗi sinh viên là một "người dùng", mỗi bài tập là một "món", điểm hoặc thời gian làm bài là "đánh giá".
+
+**Giải pháp ngắn:** dựng bảng sinh viên × bài tập, dùng **item-item CF** để đoán điểm cho các bài chưa làm rồi gợi ý bài vừa sức. Sinh viên mới thì cho làm bài kiểm tra đầu vào hoặc gợi ý theo nội dung. Bản đầy đủ xem [Ch5 Bài 4](ch05-recommender.md).
+</details>
+
+---
+
+### Bài 3 (nhận ra loại bài toán): ghép tình huống với kỹ thuật
+Mỗi tình huống thuộc chương nào, dùng kỹ thuật gì, vì sao?
+(a) Phát hiện hai tin đăng bán xe gần giống nhau trong 10 triệu tin.
+(b) Chia 5 triệu khách hàng thành vài nhóm để làm khuyến mãi.
+(c) Bệnh viện theo dõi nhịp tim và SpO₂ của bệnh nhân hồi sức mỗi giây, cảnh báo ngay khi bất thường.
+(d) Xếp hạng độ ảnh hưởng của các tài khoản mạng xã hội.
+(e) Tìm nhóm bạn thân quanh một người dùng cụ thể.
+
+<details><summary>💡 Lời giải chi tiết</summary>
+
+Cách làm: tìm **từ khoá** trong đề.
+
+| Tình huống | Từ khoá | Chương, kỹ thuật | Vì sao |
+|---|---|---|---|
+| (a) | "gần giống", nhiều tin | **Ch2 LSH** (shingling + MinHash + LSH) | so từng cặp 10 triệu tin không nổi, LSH chỉ so các cặp cùng bucket |
+| (b) | "chia nhóm", không có nhãn | **Ch6 k-means** | không biết trước nhóm nào, tự gom điểm gần nhau |
+| (c) | "mỗi giây", "cảnh báo ngay" | **Ch7 Kafka + Spark Streaming** | dữ liệu chảy liên tục, cần phản ứng tức thì; chọn at-least-once để không mất cảnh báo |
+| (d) | "xếp hạng", "ảnh hưởng" | **Ch8 PageRank** | node được nhiều node quan trọng trỏ tới thì quan trọng |
+| (e) | "quanh một người", "nhóm bạn" | **Ch9 PPR + sweep (conductance)** | teleport chỉ về người đó, tìm cụm gần họ |
+
+Bảng tra nhanh đầy đủ ở [file 11](11-bang-bai-toan-ky-thuat.md).
 </details>
 
 ---

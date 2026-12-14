@@ -130,32 +130,154 @@ Ví dụ slide: 1 tỉ email, 8 tỉ bit, k = 1 → FP = **0.1175**; k = 2 → k
 
 ## 3. Bài tập có ngữ cảnh
 
-**Bài 1 (Bloom filter).** Ngân hàng có danh sách đen **1 triệu tài khoản lừa đảo**, dùng mảng **8 triệu bit** để chặn chuyển khoản nhanh.
+### Bài 1 (Bloom filter: chặn tài khoản lừa đảo)
+Ngân hàng có danh sách đen **1 triệu tài khoản lừa đảo**. Để chặn chuyển khoản nhanh, ngân hàng dùng mảng **8 triệu bit**.
 (a) Dùng 1 hàm hash, tỉ lệ chặn nhầm tài khoản sạch là bao nhiêu?
 (b) Dùng 3 hàm hash thì sao?
 (c) Có khi nào tài khoản lừa đảo lọt qua không?
-<details><summary>💡 Lời giải</summary>
 
-m/n = 1/8.
-- (a) k = 1: FP = 1 − e^(−1/8) ≈ **0.1175** (11.75%).
-- (b) k = 3: FP = (1 − e^(−3/8))³ ≈ **0.0306** (3.06%). Tốt hơn. (k tốt nhất khoảng 6, FP ≈ 2.2%, xem biểu đồ.)
-- (c) **Không.** Bloom filter không có false negative. Tài khoản bị chặn nhầm thì kiểm tra lại bằng cơ sở dữ liệu thật. [tự tính, công thức OT p.77]
+<details><summary>💡 Lời giải chi tiết</summary>
+
+**Ý tưởng:** mảng 8 triệu bit giống tờ giấy 8 triệu ô. Mỗi tài khoản đen được "đóng dấu" vào k ô. Muốn kiểm tra một tài khoản mới: xem cả k ô của nó đã có dấu chưa. Chỉ **cần 1 ô trống** là kết luận **chắc chắn sạch**.
+
+**Đọc số:** m = 1.000.000 (số tài khoản đen), n = 8.000.000 (số bit). Vậy m/n = 1/8. Tức là mỗi tài khoản đen chiếm trung bình 8 bit, rất rộng rãi.
+
+**Công thức** (OT p.77): FP ≈ (1 − e^(−k·m/n))^k. Phần trong ngoặc chính là "tỉ lệ ô đã có dấu".
+
+**(a) k = 1:**
+- k·m/n = 1/8 = 0,125. e^(−0,125) ≈ 0,8825.
+- FP = 1 − 0,8825 = **0,1175 ≈ 11,75%**. Cứ 100 tài khoản sạch thì chặn nhầm khoảng 12.
+
+**(b) k = 3:**
+- k·m/n = 3/8 = 0,375. e^(−0,375) ≈ 0,6873. Tỉ lệ ô có dấu = 1 − 0,6873 = 0,3127.
+- Người lạ phải trúng **cả 3 ô** nên FP = 0,3127³ ≈ **0,0306 ≈ 3,06%**. Tốt hơn nhiều vì phải trùng đủ 3 ô mới bị chặn nhầm.
+
+**Nên chọn k bao nhiêu?** Không phải càng nhiều càng tốt: nhiều hàm hash thì mỗi tài khoản đóng nhiều dấu hơn, tờ giấy đầy nhanh hơn. Với m/n = 1/8, thử k = 1, 2, 3, 6 ra FP = 11,75%, 4,89%, 3,06%, 2,16% (mình tính bằng Python). Chỗ tốt nhất khoảng k = 6, vì k tốt nhất = (n/m)·ln2 = 8 × 0,693 ≈ 5,5. [công thức k tối ưu là kiến thức chung của mình, không chắc có trong slide]
+
+**(c) Tài khoản lừa đảo lọt qua?** **Không bao giờ.** Mọi tài khoản đen đã được đóng dấu đủ k ô và dấu không bao giờ xoá, nên kiểm tra lại chắc chắn thấy đủ k dấu. Bloom filter **không có false negative** (OT p.75). Chặn nhầm tài khoản sạch (false positive) thì xử lý bằng cách **tra lại cơ sở dữ liệu thật**: chỉ những ca "nghi ngờ" mới phải tra, nên vẫn nhanh.
+
+**Tiết kiệm bao nhiêu?** 8 triệu bit = 1 triệu byte ≈ **1 MB**, nhét vừa RAM. Lưu nguyên danh sách tài khoản thì tốn nhiều hơn rất nhiều. [tự tính]
 </details>
 
-**Bài 2 (reservoir).** Camera đếm xe muốn giữ **100 ảnh ngẫu nhiên** trong ngày để kiểm tra chất lượng, nhưng không biết trước có bao nhiêu xe. Cuối ngày có 10.000 xe. Xác suất một xe bất kỳ có ảnh trong mẫu?
-<details><summary>💡 Lời giải</summary>
+---
 
-Dùng **reservoir sampling** với s = 100. Mỗi xe có xác suất s/n = 100/10.000 = **1%** (OT p.71).
+### Bài 2 (Reservoir sampling: giữ 100 ảnh ngẫu nhiên)
+Camera đếm xe muốn giữ **100 ảnh ngẫu nhiên** trong ngày để kiểm tra chất lượng, nhưng không biết trước sẽ có bao nhiêu xe. Cuối ngày có 10.000 xe. Xác suất một xe bất kỳ có ảnh trong mẫu là bao nhiêu? Cách làm?
+
+<details><summary>💡 Lời giải chi tiết</summary>
+
+**Cách làm (reservoir, s = 100)** (OT p.71):
+1. 100 xe đầu tiên: giữ hết ảnh.
+2. Xe thứ n (n > 100): bốc thăm, **giữ với xác suất 100/n**. Nếu giữ, **bỏ ngẫu nhiên một ảnh cũ** trong 100 ảnh để nhường chỗ.
+3. Hết ngày, 100 ảnh đang giữ là mẫu.
+
+**Đáp án:** mỗi xe có xác suất **s/n = 100/10.000 = 1%** nằm trong mẫu, dù nó đến sớm hay đến muộn.
+
+**Vì sao công bằng? Thử với số nhỏ** (s = 2, dòng a, b, c):
+- Sau xe a, b: mẫu = {a, b}.
+- Xe c đến, giữ với xác suất 2/3. Nếu giữ, bỏ ngẫu nhiên a hoặc b (mỗi cái 1/2).
+- Xác suất **c** có trong mẫu = **2/3**.
+- Xác suất **a** còn trong mẫu = 1 − (xác suất c được giữ và a bị bỏ) = 1 − (2/3)(1/2) = **2/3**. Bằng của c ✓. (b tương tự.)
+
+Sớm hay muộn đều 2/3 = s/n. Đó là chỗ "đẹp" của thuật toán: không cần biết trước n, chỉ cần một bộ đếm.
+
+**Tại sao không bốc ngẫu nhiên từng xe với xác suất 1%?** Vì khi chưa biết tổng số xe thì mẫu sẽ không đúng 100 ảnh (ngày đông thì dư, ngày vắng thì thiếu). Reservoir luôn đúng s phần tử.
 </details>
 
-**Bài 3 (thiết kế hệ thống).** Ví điện tử cần phát hiện giao dịch bất thường **trong vài giây**, mỗi giao dịch phải được xử lý **đúng 1 lần**. Thiết kế?
-<details><summary>💡 Dàn ý</summary>
+---
 
-- **Collection:** app gửi giao dịch.
-- **Kafka:** nhận và đệm giao dịch (giờ cao điểm không mất tin).
-- **Spark Streaming:** so với mô hình bất thường; kiểm tra nhanh tài khoản đen bằng **Bloom filter**.
-- **Exactly once** vì liên quan tiền. Lưu ý slide ghi Kafka chỉ làm được exactly-once qua Streams API (ST p.22).
-- In-memory store + dashboard cho nhân viên.
+### Bài 3 (lấy mẫu theo user, không theo dòng)
+Ngân hàng có 100 triệu giao dịch mỗi ngày của 5 triệu khách, chỉ đủ chỗ lưu **1%**. Cần tính **trung bình mỗi khách giao dịch bao nhiêu lần/ngày**. Lấy mẫu thế nào để tính đúng?
+
+<details><summary>💡 Lời giải chi tiết</summary>
+
+**Sai (bốc ngẫu nhiên từng giao dịch, giữ 1%):** mỗi khách chỉ còn khoảng 1% giao dịch của họ, nhiều khách mất sạch giao dịch và biến mất khỏi mẫu. Nếu hỏi "mỗi khách giao dịch bao nhiêu lần" thì số liệu méo. Đây là lỗi của slide OT p.68.
+
+**Đúng (hash theo khách, OT p.69–70):**
+1. Chọn key là **mã khách hàng** (vì câu hỏi nói về khách).
+2. Hash mã khách vào 100 ngăn (0–99).
+3. Chỉ giữ khách rơi vào **ngăn 0**, và giữ **toàn bộ** giao dịch của họ.
+4. Khoảng 1% khách (≈ 50.000 người) được giữ trọn vẹn. Trung bình số giao dịch của họ ≈ trung bình của cả 5 triệu khách.
+
+**Lợi ích:** không cần nhớ danh sách khách nào được giữ, chỉ cần chạy lại hàm hash là biết. Ví dụ số đầy đủ ở mục 2.4a.
+</details>
+
+---
+
+### Bài 4 (thiết kế hoàn chỉnh): ví điện tử phát hiện giao dịch bất thường
+**Đề:** Một ví điện tử cần phát hiện giao dịch bất thường **trong vài giây**, mỗi giao dịch phải được xử lý **đúng 1 lần**. Đề xuất giải pháp.
+
+<details><summary>💡 Phương án hoàn chỉnh (viết được vào bài thi)</summary>
+
+**① Bài toán là gì?** Dữ liệu giao dịch gửi về **liên tục** (**Velocity**), số lượng lớn (**Volume**), cần phản ứng trong vài giây. Đó là bài toán **xử lý dòng (streaming)** (Ch7), không chờ gom lô.
+
+**② Chọn kỹ thuật và vì sao:**
+- **Kafka (message queue):** giờ cao điểm hàng nghìn giao dịch tới cùng lúc, Kafka xếp hàng chờ để hệ thống phía sau không bị ngộp và không mất tin.
+- **Spark Streaming:** đọc từ Kafka và phân tích ngay khi dữ liệu tới.
+- **Bloom filter:** kiểm tra nhanh "tài khoản/thiết bị này có trong danh sách đen không" mà không cần tra database từng giao dịch.
+- **Exactly-once:** vì là tiền, không được mất (mất giao dịch) và không được lặp (trừ tiền hai lần). Lưu ý slide ghi Kafka chỉ làm được exactly-once qua Streams API (ST p.22).
+
+**③ Luồng xử lý (5 tầng, OT p.63–64):**
+1. **Collection:** app ví gửi giao dịch lên server.
+2. **Kafka:** nhận và đệm giao dịch, chia theo topic (ví dụ topic "giao-dich").
+3. **Spark Streaming:** với mỗi giao dịch: (i) hỏi Bloom filter "có trong danh sách đen?" (ii) so với hành vi quen thuộc của khách (số tiền lớn bất thường, thiết bị lạ) hoặc mô hình bất thường.
+4. **In-memory store:** lưu kết quả "nóng" (cảnh báo mới) để truy cập nhanh. Song song lưu **database/HDFS** để giữ lâu dài và kiểm toán.
+5. **Data access:** màn hình cho nhân viên chống gian lận và thông báo cho khách.
+
+**④ Ví dụ chạy nhanh:**
+- Giao dịch: khách A chuyển 50 triệu, 2h sáng, từ thiết bị lạ.
+- Bloom filter: thiết bị không nằm trong danh sách đen (qua bước 1).
+- Mô hình: số tiền gấp 20 lần trung bình của A và giờ lạ → điểm bất thường cao → **giữ giao dịch, gửi cảnh báo trong vài giây**, chờ xác nhận.
+
+**⑤ Hạn chế / đánh đổi:**
+- **Báo động giả:** Bloom filter có false positive, mô hình có thể nhầm. Giao dịch bị giữ nhầm thì cho khách xác nhận lại, chấp nhận được vì nhẹ hơn mất tiền.
+- Exactly-once làm hệ thống phức tạp và chậm hơn at-least-once.
+- Dữ liệu tài chính nhạy cảm, cần mã hoá và phân quyền.
+</details>
+
+---
+
+### Bài 5 (point-to-point hay pub/sub?)
+Chọn mô hình hàng đợi cho từng tình huống và nói vì sao:
+(a) 1.000 đơn hàng chờ 5 nhân viên đóng gói, mỗi đơn chỉ 1 người làm.
+(b) Giá vàng thay đổi, cần cập nhật cho app, website và bảng điện cùng lúc.
+(c) Camera giao thông gửi hình, cần: dashboard hiển thị, module cảnh báo kẹt xe, và module lưu trữ, cả ba cùng cần mọi hình.
+
+<details><summary>💡 Lời giải chi tiết</summary>
+
+**Mẹo chọn:** hỏi "một tin có cần **nhiều** nơi cùng nhận không?". Không cần → point-to-point. Cần → pub/sub (ST p.17).
+
+- **(a) Point-to-point.** Mỗi đơn chỉ nên được **một** người đóng gói. Nếu cả 5 người cùng nhận mỗi đơn thì đóng trùng 5 lần. Giống phiếu gọi món trong bếp: ai rảnh thì lấy, không ai nấu trùng.
+- **(b) Pub/sub.** Một tin giá vàng phải đến **cả** app, web, bảng điện. Giống kênh YouTube: đăng một video, ai đăng ký cũng thấy.
+- **(c) Pub/sub.** Một hình phải đi tới **ba** module. Đây là lý do Kafka (kiểu pub/sub, ST p.19) hợp với camera: thêm module thứ tư sau này chỉ cần "đăng ký" thêm, không phải sửa nguồn gửi.
+</details>
+
+---
+
+### Bài 6 (bài thực tế hoàn chỉnh): cảnh báo kẹt xe từ camera TP.HCM
+**Đề:** Một thành phố có gần 2.000 camera giao thông. Hãy đề xuất hệ thống **cảnh báo kẹt xe gần như tức thì**, đồng thời **lưu một phần dữ liệu để kiểm tra chất lượng**.
+
+<details><summary>💡 Phương án hoàn chỉnh</summary>
+
+**① Bài toán:** hình gửi liên tục từ nhiều camera (**Volume + Velocity**), kẹt xe cần cảnh báo ngay, không chờ cuối ngày. Hình mờ khi trời mưa (**Veracity**). Đây là xử lý dòng (Ch7).
+
+**② Kỹ thuật và lý do:**
+- **Kafka:** camera gửi dồn dập, Kafka đệm để không mất hình. Dùng kiểu **pub/sub** vì cùng một hình cần cho cảnh báo, dashboard và lưu trữ (Bài 5c).
+- **Spark Streaming:** đếm xe qua mỗi camera theo cửa sổ 1 phút, so với mức bình thường.
+- **Reservoir sampling:** không lưu nổi mọi hình, mỗi giờ giữ ngẫu nhiên s ảnh để kiểm tra chất lượng (Bài 2).
+
+**③ Luồng:**
+1. Camera → gửi hình/số xe lên (collection).
+2. Kafka, topic theo khu vực.
+3. Spark Streaming: đếm xe mỗi 1 phút mỗi camera; nếu số xe/phút giảm mạnh mà mật độ xe tăng thì đánh dấu "nghi kẹt".
+4. In-memory store giữ trạng thái mới nhất của từng tuyến; long term store lưu lịch sử để phân tích sau (MapReduce, Ch4).
+5. Dashboard và app hiển thị bản đồ tuyến đỏ/xanh (dùng aggregation theo quận, Ch10).
+
+**④ Ví dụ:** tuyến Nguyễn Huệ thường 30 xe/phút, bỗng còn 5 xe/phút trong khi camera báo mật độ cao trong 3 phút liên tiếp → cảnh báo "kẹt" lên bản đồ và gửi cho điều độ.
+
+**⑤ Hạn chế:** mưa lớn làm camera nhận sai, cần so với cảm biến khác; dự đoán sự cố (như TP.HCM đang thử, Tuổi Trẻ 10/07/2025) cần dữ liệu lịch sử và mô hình, không chỉ đếm; dữ liệu camera ảnh hưởng quyền riêng tư nên phải ẩn danh.
+
+*Bối cảnh TP.HCM lấy từ báo (xem file 12). Thiết kế là mình tự suy ra.*
 </details>
 
 ---

@@ -95,54 +95,141 @@ Hình dung có nhiều **cái bàn**, mỗi bàn dán nhãn một **cặp tên**
 
 ## 3. Bài tập có ngữ cảnh
 
-**Bài 1 (đếm lượt xem).** Log website mỗi dòng: `user_id, url, thời_gian`. Viết Map/Reduce đếm **số lượt xem mỗi trang**.
-<details><summary>💡 Lời giải</summary>
+> [!TIP]
+> **Cách làm mọi bài MapReduce (học thuộc 4 dòng này):**
+> 1. Nhìn **kết quả cuối** cần ra gì → đó là việc của **Reduce**.
+> 2. Reduce gộp theo cái gì → cái đó là **key** của Map.
+> 3. **Map:** đọc **1 dòng**, phát ra nhiều cặp `(key, value)`. Map không nhìn thấy các dòng khác.
+> 4. Giữa Map và Reduce, hệ thống tự **gom mọi value cùng key** về một chỗ (bước shuffle). Mình không viết bước này.
 
-- Reduce trước: kết quả = (url, tổng lượt xem), nên key = url.
-- **Map:** đọc 1 dòng, phát ra `(url, 1)`.
-- **Reduce:** nhận `(url, [1,1,1,…])`, phát ra `(url, tổng)`.
-- Combiner dùng được (Sum có tính phân phối).
+---
+
+### Bài 1 (đếm lượt xem mỗi trang)
+Log website, mỗi dòng: `user_id, url, thời_gian`. Cần biết **mỗi trang được xem bao nhiêu lần**.
+
+<details><summary>💡 Lời giải chi tiết</summary>
+
+**Bước 1. Nghĩ Reduce trước.** Kết quả cần: `(trang, số lượt)`. Vậy mỗi nhóm của Reduce là **một trang**, nên **key = url**.
+
+**Bước 2. Viết Map.** Đọc một dòng log, lấy url, phát ra `(url, 1)`. Ý nghĩa: "trang này vừa được xem 1 lần". Các cột user_id, thời_gian không cần nên bỏ.
+
+**Bước 3. Viết Reduce.** Nhận `(url, [1, 1, 1, …])`, cộng lại, phát ra `(url, tổng)`.
+
+**Chạy thử trên số nhỏ.** 5 dòng log chia cho 2 máy:
+
+| Máy | Dòng log | Map phát ra |
+|---|---|---|
+| 1 | u1, /home | (/home, 1) |
+| 1 | u2, /home | (/home, 1) |
+| 1 | u1, /shop | (/shop, 1) |
+| 2 | u3, /home | (/home, 1) |
+| 2 | u2, /shop | (/shop, 1) |
+
+Shuffle gom theo key: `/home → [1,1,1]`, `/shop → [1,1]`. Reduce: **/home = 3, /shop = 2**.
+
+**Bước 4. Combiner (tuỳ chọn, để nhanh hơn).** Mỗi máy cộng gộp trước khi gửi qua mạng: máy 1 gửi `(/home,2), (/shop,1)`, máy 2 gửi `(/home,1), (/shop,1)`. Reduce vẫn cộng ra 3 và 2. Dùng được vì **phép cộng** không phụ thuộc thứ tự hay cách chia nhóm (Sum, Count, Min, Max đều vậy).
+
+[Cách làm theo mô hình trong slide, OT p.34 (WordCount). Số liệu tự đặt.]
 </details>
 
-**Bài 2 (bẫy combiner).** Tính **nhiệt độ trung bình** mỗi thành phố. Máy 1 có 3 số đo HCM: 80, 90, 100. Máy 2 có 1 số đo HCM: 100. Một bạn dùng combiner tính trung bình tại chỗ rồi Reduce lấy trung bình tiếp. Đúng không?
-<details><summary>💡 Lời giải</summary>
+---
 
-- Cách sai: máy 1 cho 90, máy 2 cho 100, trung bình (90 + 100)/2 = **95**.
-- Đúng: (80 + 90 + 100 + 100)/4 = **92.5**.
-- Sửa: combiner gửi **(tổng, số lượng)**: máy 1 gửi (270, 3), máy 2 gửi (100, 1). Reduce: 370/4 = **92.5** ✅. Slide có phản ví dụ tương tự: (100, 90) → 95 rồi gộp với 80 (MR p.66).
+### Bài 2 (bẫy combiner: trung bình)
+Tính **nhiệt độ trung bình** mỗi thành phố. Máy 1 có 3 số đo của HCM: 80, 90, 100. Máy 2 có 1 số đo của HCM: 100. Một bạn cho combiner tính trung bình tại chỗ, Reduce lại lấy trung bình tiếp. Có đúng không?
+
+<details><summary>💡 Lời giải chi tiết</summary>
+
+**Bước 1. Tính đáp án đúng.** Gom cả 4 số đo: (80 + 90 + 100 + 100) / 4 = **92,5**.
+
+**Bước 2. Chạy theo cách của bạn kia.**
+- Máy 1: trung bình của 80, 90, 100 là **90**.
+- Máy 2: trung bình của 100 là **100**.
+- Reduce lấy trung bình của hai số 90 và 100: (90 + 100)/2 = **95**. Sai, vì 95 ≠ 92,5.
+
+**Bước 3. Vì sao sai?** Máy 1 có **3** số đo, máy 2 chỉ có **1**. Lấy trung bình của hai "trung bình" là coi hai máy nặng ngang nhau, trong khi máy 1 nên "nặng" gấp 3 lần.
+
+**Bước 4. Cách sửa.** Combiner không gửi trung bình mà gửi **(tổng, số lượng)**:
+- Máy 1 gửi (270, 3). Máy 2 gửi (100, 1).
+- Reduce cộng tổng: 270 + 100 = 370. Cộng số lượng: 3 + 1 = 4. Rồi chia: 370 / 4 = **92,5** ✅.
+
+**Quy tắc:** combiner chỉ dùng trực tiếp cho phép tính mà **gộp từng phần rồi gộp tiếp vẫn ra đúng** (Sum, Count, Min, Max). Trung bình thì không, phải gửi (tổng, số lượng) rồi chia ở bước cuối. Slide có phản ví dụ tương tự: (100, 90) ra 95, gộp với 80 thì sai (MR p.66).
 </details>
 
-**Bài 3 (gợi ý kết bạn).** Dùng cùng danh sách bạn ở trên, Facebook muốn gợi ý "người bạn có thể biết" cho **Chi**. Gợi ý ai? Làm bằng MapReduce thế nào?
-<details><summary>💡 Lời giải</summary>
+---
 
-**Ý tưởng:** hai người chưa là bạn mà có **nhiều bạn chung** thì nên gợi ý cho nhau. Người đứng giữa (bạn chung) là người "giới thiệu".
+### Bài 3 (gợi ý kết bạn cho Chi) ⭐
+Danh sách bạn: An: Bình, Chi, Dũng. Bình: An, Chi, Dũng. Chi: An, Bình. Dũng: An, Bình. Facebook muốn gợi ý "người bạn có thể biết" cho **Chi**. Gợi ý ai? Làm bằng MapReduce thế nào?
 
-**Nghĩ Reduce trước:** muốn đếm "cặp (a, b) có bao nhiêu bạn chung", nên key là **cặp (a, b)**, value là **1**, Reduce cộng lại.
+<details><summary>💡 Lời giải chi tiết</summary>
 
-**Map:** với mỗi người P, lấy danh sách bạn của P, rồi phát ra **mọi cặp** trong danh sách đó, value = 1. Lý do: hai người cùng là bạn của P thì P là một bạn chung của họ.
+**Ý tưởng:** hai người **chưa là bạn** mà có **nhiều bạn chung** thì nên gợi ý cho nhau. Người đứng giữa chính là "bạn chung".
 
-| Người P | Danh sách bạn | Các cặp phát ra |
+**Bước 1. Nghĩ Reduce trước.** Cần đếm "cặp (a, b) có bao nhiêu bạn chung". Vậy **key = cặp (a, b)**, value = 1, Reduce cộng lại.
+
+**Bước 2. Viết Map.** Đọc dòng của một người P (có danh sách bạn). Với **mọi cặp bạn của P**, phát ra `(cặp, 1)`. Lý do: nếu hai người cùng là bạn của P thì P chính là một bạn chung của họ. (Sắp tên trong cặp theo thứ tự chữ cái để (Chi, Dũng) và (Dũng, Chi) là cùng một key.)
+
+| Người P | Danh sách bạn | Các cặp Map phát ra (value = 1) |
 |---|---|---|
 | An | Bình, Chi, Dũng | (Bình,Chi), (Bình,Dũng), (Chi,Dũng) |
 | Bình | An, Chi, Dũng | (An,Chi), (An,Dũng), (Chi,Dũng) |
 | Chi | An, Bình | (An,Bình) |
 | Dũng | An, Bình | (An,Bình) |
 
-**Reduce:** cộng value theo từng cặp, rồi **bỏ các cặp đã là bạn** (An-Bình, An-Chi, An-Dũng, Bình-Chi, Bình-Dũng).
+**Bước 3. Reduce.** Cộng value theo từng cặp, được số bạn chung. Rồi **bỏ các cặp đã là bạn rồi**, vì không gợi ý người đã quen.
 
 | Cặp | Số bạn chung | Đã là bạn? |
 |---|---|---|
-| (Bình,Chi) | 1 | có, bỏ |
-| (Bình,Dũng) | 1 | có, bỏ |
-| (An,Chi) | 1 | có, bỏ |
-| (An,Dũng) | 1 | có, bỏ |
-| (An,Bình) | 2 | có, bỏ |
-| **(Chi,Dũng)** | **2** (An và Bình) | **chưa** |
+| (Bình,Chi) | 1 | có → bỏ |
+| (Bình,Dũng) | 1 | có → bỏ |
+| (An,Chi) | 1 | có → bỏ |
+| (An,Dũng) | 1 | có → bỏ |
+| (An,Bình) | 2 | có → bỏ |
+| **(Chi,Dũng)** | **2** (là An và Bình) | **chưa** → giữ |
 
-**Kết quả:** chỉ còn cặp (Chi, Dũng), nên gợi ý **Dũng** cho Chi (và Chi cho Dũng).
+**Kết quả:** chỉ còn cặp (Chi, Dũng). Gợi ý **Dũng** cho Chi (và ngược lại). Hai người có 2 bạn chung là An và Bình mà chưa quen nhau.
 
-Cách làm này mình tự thiết kế [tự suy ra]. Slide chỉ ghi "Suggest Friends" cạnh bước Reduce (OT p.37), không giải chi tiết.
+*Cách làm này là mình tự thiết kế. Slide chỉ ghi "Suggest Friends" cạnh bước Reduce (OT p.37), không giải chi tiết.*
 </details>
+
+---
+
+### Bài 4 (bài thực tế, viết được vào bài thi): thống kê vi phạm giao thông
+**Đề:** Sở GTVT TP.HCM có log từ gần 2.000 camera, mỗi dòng: `mã_camera, tuyến_đường, loại_vi_phạm, thời_điểm`. Dữ liệu một năm có hàng tỉ dòng, **không nằm vừa trên một máy**. Cần thống kê **số vi phạm theo từng tuyến, từng khung giờ** để biết chỗ nào, lúc nào cần tăng cường CSGT. Đề xuất giải pháp.
+
+<details><summary>💡 Phương án hoàn chỉnh</summary>
+
+**① Đây là bài toán gì?** Dữ liệu rất lớn (**Volume**), chỉ cần **đếm và thống kê**, không cần trả lời ngay từng giây. Đó là bài toán **xử lý lô (batch)**, hợp với **MapReduce** (Ch4).
+
+**② Vì sao chọn MapReduce?** Một máy không đọc nổi hàng tỉ dòng. MapReduce **chia dữ liệu ra nhiều máy**, mỗi máy đọc phần của mình cùng lúc (song song), sau đó gộp kết quả. Việc đếm là việc "dễ chia" nhất.
+
+**③ Thiết kế cụ thể:**
+1. **Lưu trữ:** file log được lưu phân tán trên nhiều máy (kiểu HDFS), mỗi máy giữ một phần.
+2. **Reduce trước:** kết quả cần `((tuyến, giờ), số vi phạm)`. Vậy **key = (tuyến_đường, giờ)**.
+3. **Map:** đọc một dòng log, đổi `thời_điểm` thành giờ (ví dụ 08:37 → "08"), phát ra `((tuyến, giờ), 1)`.
+4. **Combiner:** mỗi máy cộng gộp trước (Count phân phối được, như Bài 1) để giảm lượng dữ liệu gửi qua mạng.
+5. **Reduce:** nhận `((tuyến, giờ), [1,1,…])`, cộng lại, ghi ra `((tuyến, giờ), tổng)`.
+
+**④ Ví dụ nhỏ (số tự đặt):**
+
+| Dòng log | Map phát ra |
+|---|---|
+| cam01, Nguyễn Huệ, vượt đèn đỏ, 08:37 | ((Nguyễn Huệ, 08), 1) |
+| cam02, Nguyễn Huệ, quá tốc độ, 08:52 | ((Nguyễn Huệ, 08), 1) |
+| cam07, Võ Văn Kiệt, đi ngược chiều, 17:10 | ((Võ Văn Kiệt, 17), 1) |
+
+Reduce ra: ((Nguyễn Huệ, 08), 2), ((Võ Văn Kiệt, 17), 1). Sắp xếp giảm dần để thấy "điểm nóng".
+
+**⑤ Hạn chế / đánh đổi:**
+- MapReduce chạy **theo lô** (ví dụ mỗi đêm), không báo ngay lúc đang kẹt xe. Cần phản ứng tức thì thì dùng xử lý dòng **Kafka + Spark Streaming** (Ch7).
+- Nếu sau này muốn chạy lặp nhiều vòng (ví dụ k-means gom vùng nóng) thì dùng **Spark** vì dữ liệu giữ trong RAM, không ghi đĩa mỗi vòng (Spark p.8).
+- Camera mờ/nhận sai biển số làm dữ liệu không đáng tin (**Veracity**), cần lọc trước khi đếm.
+
+*Con số "gần 2.000 camera" lấy từ [Tuổi Trẻ 16/03/2026](https://tuoitre.vn/hon-2-thang-dau-nam-camera-giam-sat-o-tp-hcm-phat-hien-84-500-truong-hop-vi-pham-giao-thong-20260316155002842.htm). Thiết kế MapReduce là mình tự suy ra, báo không nói.*
+</details>
+
+---
+
+Bài **bạn chung** (chắc chắn có trong đề) được giải từng bước ở mục 2.2 phía trên.
 
 ---
 
