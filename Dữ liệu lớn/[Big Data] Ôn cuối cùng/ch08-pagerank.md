@@ -70,6 +70,41 @@ flowchart LR
 
 Phương trình Google: **r = A·r**, với A = β·M + (1 − β)·[1/N] (OT p.87).
 
+<details>
+<summary>🔍 Ví dụ số: spider trap, dead end và teleport chữa thế nào</summary>
+
+Mạng 3 trang (mình tự đặt, các số tự tính). Ban đầu mỗi trang 1/3.
+
+**Spider trap:** A → B → C, và C chỉ trỏ vào chính nó.
+
+| Vòng | A | B | C |
+|---|---|---|---|
+| 0 | 0.333 | 0.333 | 0.333 |
+| 1 | 0 | 0.333 | 0.667 |
+| 2 | 0 | 0 | **1** |
+
+Điểm của A, B chảy hết vào C và không ra được, C hút 100% (OT p.85).
+
+**Dead end:** A → B → C, C không có link ra.
+
+| Vòng | A | B | C | Tổng |
+|---|---|---|---|---|
+| 0 | 0.333 | 0.333 | 0.333 | 1 |
+| 1 | 0 | 0.333 | 0.333 | 0.667 |
+| 2 | 0 | 0 | 0.333 | 0.333 |
+| 3 | 0 | 0 | 0 | **0** |
+
+Điểm rò mất, cuối cùng tất cả về 0.
+
+**Teleport chữa cả hai.** Mỗi vòng: điểm mới = β·(phần chia theo link) + (1−β)/N. Với β = 0.8, N = 3 thì (1−β)/N = 0.067.
+- *Chữa spider trap:* vòng 1: A = 0.8·0 + 0.067 = 0.067; B = 0.8·0.333 + 0.067 = 0.333; C = 0.8·(0.333 + 0.333) + 0.067 = 0.6. Hội tụ về A = 0.067, B = 0.12, C = 0.813. C vẫn cao nhất nhưng A, B không còn bằng 0 và tổng vẫn bằng 1.
+- *Chữa dead end:* ở dead end cho **luôn teleport** (chia đều điểm cho cả N trang) (PR p.38). Với β = 0.8 hội tụ về A ≈ 0.19, B ≈ 0.34, C ≈ 0.47, tổng giữ bằng 1.
+
+**Teleport = mỗi bước, người lướt web với xác suất β bấm link, với xác suất 1−β nhảy tới một trang bất kỳ** (OT p.86). β thường 0.8–0.9, tức trung bình khoảng 5 bước nhảy 1 lần (OT p.87).
+
+**Vì sao cần:** (1) spider trap sẽ hút hết điểm, teleport cho người lướt thoát ra; (2) dead end làm rò điểm, teleport lấp chỗ rò.
+</details>
+
 ### 2.3 Xem bằng hình
 Đồ thị ví dụ trong slide: y → {y, a}, a → {y, m}, m → m (m là **spider trap**).
 
